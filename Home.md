@@ -1,7 +1,7 @@
 <p align="center">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/bilder/wallfree-logo-dunkel.svg">
-<img src="docs/bilder/wallfree-logo-hell.svg" alt="Wallfree" width="330">
+<source media="(prefers-color-scheme: dark)" srcset="https://github.com/coolchip/wallfree/wiki/docs/bilder/wallfree-logo-dunkel.svg">
+<img src="https://github.com/coolchip/wallfree/wiki/docs/bilder/wallfree-logo-hell.svg" alt="Wallfree" width="330">
 </picture>
 </p>
 
