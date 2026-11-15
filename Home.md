@@ -1,7 +1,7 @@
 <p align="center">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="https://github.com/coolchip/wallfree/wiki/docs/bilder/wallfree-logo-dunkel.svg">
-<img src="https://github.com/coolchip/wallfree/wiki/docs/bilder/wallfree-logo-hell.svg" alt="Wallfree" width="330">
+<source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/coolchip/wallfree/main/docs/bilder/wallfree-logo-dunkel.svg">
+<img src="https://raw.githubusercontent.com/coolchip/wallfree/main/docs/bilder/wallfree-logo-hell.svg" alt="Wallfree" width="330">
 </picture>
 </p>
 
@@ -11,6 +11,8 @@ Schön, dass du hier bist! Wallfree ist eine neue, offene Firmware für die Lade
 EV-CC-AC1-M3-CBC-RCM-ETH von Phoenix Contact, die zum Beispiel in der wallbe Eco 2.0 steckt. Sie
 lädt dein Auto wie gewohnt, spricht direkt mit evcc und Home Assistant und hat eine aufgeräumte
 Weboberfläche. Und wenn sie dir nicht gefällt, geht es jederzeit zurück zur Originalfirmware.
+Vermutlich ebenfalls passend, aber **ungetestet:** wallbe Eco 2.0s, Compleo eco und E3/DC easy
+connect (gleiche Ladesteuerung; Bootloader und Bestückung nicht geprüft).
 
 > [!CAUTION]
 > **Nutzung auf eigene Gefahr, ohne Haftung.** Wallfree ist ein privates Projekt und wird so
@@ -27,6 +29,11 @@ Weboberfläche. Und wenn sie dir nicht gefällt, geht es jederzeit zurück zur O
 > Steuerung die Datei an, und jede fremde Anfrage bricht sie ab. Die bisherige Firmware ist dann
 > schon gelöscht und die Steuerung wartet im Bootloader; wie man sie wieder herausholt, steht unter
 > [Umrüsten, Rettungsweg](Umrüsten#5-rettungsweg-steuerung-wartet-im-bootloader).
+
+**Loslegen:** fertige Abbilder unter [Releases](https://github.com/coolchip/wallfree/releases),
+Aufspielen und Rückweg Schritt für Schritt in [Umrüsten auf Wallfree und zurück](Umrüsten),
+was sich ändert in [Unterschiede zur Originalfirmware](Unterschiede-zur-Originalfirmware).
+Alle Anleitungen für Anwender gibt es auch im [Wiki](https://github.com/coolchip/wallfree/wiki).
 
 ## Warum Wallfree?
 
@@ -137,13 +144,18 @@ können Menschen gefährden. Software-Tests belegen keine elektrische Sicherheit
 **Nicht enthalten:** OCPP, RFID (als Erweiterung vorgemerkt), Modbus TCP, Mobilfunk, Lastmanagement mehrerer Boxen (kann
 evcc), HTTPS.
 
-Fertige Abbilder: [Releases](https://github.com/coolchip/wallfree/releases). Anleitungen für
-Anwender gibt es auch im [Wiki](https://github.com/coolchip/wallfree/wiki); es wird mit
-`scripts/wiki-export.py` aus `docs/` erzeugt, Quelle bleibt `docs/`.
+## Zugriff über das Netz
 
-Was Wallfree anders macht als die Originalfirmware und worauf man beim Umrüsten achten muss:
-[Unterschiede zur Originalfirmware](Unterschiede-zur-Originalfirmware). Aufspielen und
-Rückweg Schritt für Schritt: [Umrüsten auf Wallfree und zurück](Umrüsten).
+- HTTP-API auf Port 80 mit HTTP-Digest (MD5). Werkszugang `admin` / `wallfree`; bis zur
+  Änderung über `POST /credentials` (`{"user": ..., "password": ...}`) ist nur diese
+  Ressource erreichbar.
+- Weboberfläche unter `http://<Adresse>/` mit denselben Zugangsdaten. Vorschau ohne Hardware:
+  `scripts/web-preview.py` (Attrappen der API, nur lokal), dann `http://127.0.0.1:8080/`.
+- evcc: Vorlage `tinkerforge-warp-ws` mit Adresse, Benutzer und Passwort.
+- **Keine Verschlüsselung (kein TLS):** Wer im LAN mitliest, sieht alle Daten und kann
+  mitgeschnittene Anfragen bis zum nächsten Neustart wiederholen. Das Passwort selbst wird
+  nicht übertragen. Die Wallbox nur in einem vertrauenswürdigen Netz betreiben.
+- Kein Zugang ohne Anmeldung: kein Telnet; die Konsole nutzt dieselbe Anmeldung wie Oberfläche und API.
 
 ## Lizenz
 
