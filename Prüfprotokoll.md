@@ -237,3 +237,49 @@ Befunde, Umgang wird später geplant (Nutzer 2026-11-08):
    (2026-11-11, wallbe2 hardware.md); Wallfree nutzt ihn nur
    über die RTC (Uhrzeit über Neustarts, SOLL-TIME-04); die laufende Uhr zählt mit dem Quarz und
    wird stündlich per NTP abgeglichen (SOLL-TIME-03).
+
+## 3. Ausführung mit STM32F437 (drittes Gerät)
+
+Einzelne Steuerung ohne Ladestation (kein Schütz, kein Fahrzeug), ab Werk mit STM32F437VIT6 und
+einem Bootloader, der die Anwendung ab `0x08040000` erwartet.
+
+1. **Aufspielen (2026-12-14)** per SWD (STM32CubeProgrammer, ST-LINK V3): Sektor 0..2 und 4..7
+   gelöscht, F2-Bootloader eines anderen Geräts nach `0x08000000`, Wallfree `0.3-dev-f75ef5a`
+   (Ziel `ev_cc_ac1/stm32f437xx`) nach `0x08010000`, beide verifiziert. Zurückgelesen: Sektor 3
+   (Originalparameter) und 8..11 unverändert, Sektor 7 leer.
+2. **Start nach Aus/Ein:** Der F2-Bootloader startet Wallfree; MAC aus dem OTP, Adresse per DHCP,
+   Ping 3/3 (0,8 ms), HTTP antwortet von Wallfree (401 mit Digest-Aufforderung). Angemeldet,
+   Ladefunktionen, Ein-/Ausgänge und Update über die Weboberfläche: nicht geprüft.
+3. **Netzausfall (2026-12-15)** mit F43/F44 (`0.3-dev-b5914b8`, Update per SWD; Sektor 4..7 gelöscht, also auch die Einstellungen):
+   Versorgung abgeschaltet, ohne Fahrzeug. Die Goldcaps halten die Steuerung zunächst; nach
+   wenigen Sekunden `SUPPLY` und S1 -> S9 (rote LED), kein Verriegeln, keine RCM- oder
+   CP-Fehler; nach einigen Minuten erlischt die LED. Nach dem Wiedereinschalten S0 -> S1, als
+   Resetgrund aber „Reset-Taster“: Gesetzt war nur das Flag des Reset-Pins (vermutlich Spannungsüberwachung an
+   NRST, Prozessor noch über seiner POR-Schwelle). Daraus F45 (Resetgrund Netzausfall); mit F45
+   wiederholt: Versorgung aus, bis die LED erlischt, wieder ein -> Resetgrund „Netzausfall“.
+4. **Modbus TCP (2026-12-15)**, eingeschaltet im Einrichtungsassistenten, ohne Fahrzeug, mit
+   einem eigenen Prüfskript (Funktionscodes direkt, Unit-ID 255 und 1):
+   - Lesen: 100 = `'A'`, 104/802 DIP 0, 105/106 und 149..154 Firmwarestand als Text, 107/155
+     keine Fehler, 300 = 0 (kein Fahrzeug), 528 = 160 und 801/3384 = 16 (Drehschalter 16 A),
+     Hostname 310..314 (10 Zeichen), Adressen 315..326, Konfiguration 327..330, 390, 519..527 wie
+     unter Einstellungen; FC 4 liefert dasselbe wie FC 3, FC 2 dasselbe wie FC 1; Bits 200..208
+     (CR an), 400 Freigabe, 402 Verfügbarkeit, 404 DHCP, 436 Freigabe der Ladelogik.
+   - Grenzen: 125 Register in einer Anfrage, 126 -> Ausnahme 3; unbekannte Adresse lesen -> 0,
+     schreiben -> Ausnahme 2; Funktion 8 -> Ausnahme 1; 327 = 999 -> Ausnahme 3.
+   - Schreiben: 528 = 100 mit Coil 400 angenommen; 528 = 30 setzt die Stromsperre (Bit 467);
+     528 = 900 wird auf 800 begrenzt; Coil 468 (Pause) an und aus; danach alter Stand zurück
+     (528 = 160, Coil 400 an).
+   - Verbindungen: zwei gleichzeitig bedient, die dritte sofort geschlossen.
+   - Nicht geprüft: Wirkung des Sollstroms auf die PWM (kein Fahrzeug), Verriegeln über Coil 465,
+     Schreiben der Netzwerkregister.
+5. **evcc über Modbus TCP und Netzausfall beim Laden (2026-12-16)**, mit Prüfstecker, ohne
+   Schütz (Schützüberwachung aus), D10 an, Drehschalter 16 A; evcc (aktuelle Version mit
+   Sponsoring) über die Oberfläche eingerichtet, Vorlage Wallbe Eco 2.0 (`wallbe`, intern
+   `phoenix-ev-eth`), Modbus TCP Port 502:
+   - evcc startet und stoppt das Laden (Coil 400), Strom 6 A -> 528 = 60; Zustand B/C in evcc
+     wie am Prüfstecker.
+   - Netzausfall in C (6 A): Ereignisprotokoll im selben Sekundenschritt `DIODE`, „Schütz aus“,
+     S6 -> S9, `SUPPLY`; Modbus zeigte Status F und 107 Bit 12 (DIODE; für `SUPPLY` gibt es kein
+     Bit). Die negative CP-Halbwelle bricht also zuerst zusammen, das Laden endet sofort.
+     Nach dem Wiedereinschalten „Start: Netzausfall“, Entriegeln beim Start, mit gestecktem
+     Prüfstecker neuer Vorgang (S1 -> S2 -> S3; ohne D4 nur logisch verriegelt, SOLL-LOCK-01).

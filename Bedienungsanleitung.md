@@ -82,6 +82,12 @@ Steuerung dieses Gerät für 10 Sekunden, bei weiteren Fehlversuchen jeweils dop
 bis höchstens 5 Minuten. Während der Sperre wird auch das richtige Passwort abgewiesen
 (Meldung „zu viele Fehlversuche“). Andere Geräte sind nicht betroffen.
 
+**Bitte neu anmelden:** Ist die Anmeldung einer offenen Seite abgelaufen, zum Beispiel nach
+einem Neustart, einem Firmware-Update oder einem Werksreset, zeigt die Seite den Hinweis
+„Bitte neu anmelden“ und fragt nicht von selbst nach. **Neu anmelden** lädt sie neu, und der
+Browser fragt einmal nach den Zugangsdaten. Während einer Sperre nach
+Fehlversuchen zeigt der Hinweis die verbleibende Zeit.
+
 ### 3.1 Einrichtungsassistent
 
 Nach dem Festlegen der Zugangsdaten öffnet die Oberfläche den **Einrichtungsassistenten**. Er
@@ -94,12 +100,13 @@ die Einrichtung offen ist, weist eine Leiste oben auf jeder Seite darauf hin.
 1. **Hinweise:** lesen und „Gelesen und verstanden“ ankreuzen.
 2. **Modbus:** Modbus TCP wie bei wallbe/Compleo bei Bedarf einschalten
    ([7.4](#74-modbus)).
-3. **Bisherige Einstellungen:** Die Seite zeigt, wie Frontanzeige, Eingänge,
-   Schützüberwachung und Netzwerk unter der Originalfirmware eingestellt waren, und hebt
-   Abweichungen hervor. **Bisherige Einstellungen übernehmen** übernimmt sie (dazu auch die
-   Verriegelungszeiten); das geht nur ohne angestecktes Fahrzeug. Eine bisherige feste
-   IP-Adresse wirkt nach dem nächsten Neustart. Findet die Steuerung keine Einstellungen der
-   Originalfirmware, entfällt der Schritt.
+3. **Bisherige Einstellungen:** Die Seite zeigt alle Einstellungen, die Wallfree von der
+   Originalfirmware übernehmen kann, je mit dem bisherigen und dem jetzigen Wert: Ausgänge,
+   Eingänge, Schützüberwachung, Verriegelungszeiten, Verhalten bei Status D,
+   Überstromabschaltung und Netzwerk. Abweichende Zeilen sind hervorgehoben und angehakt.
+   **Ausgewählte übernehmen** übernimmt nur die angehakten Zeilen; Häkchen lassen sich
+   setzen und entfernen. Eine übernommene feste IP-Adresse wirkt nach dem nächsten Neustart.
+   Findet die Steuerung keine Einstellungen der Originalfirmware, entfällt der Schritt.
 4. **Schalter:** Bild von Drehschalter und DIP-Schaltern mit Hinweisen zu widersprüchlichen
    Stellungen und typischen Einstellungen. Die Steuerung liest die Schalter nur beim Start.
 
@@ -509,7 +516,7 @@ Modbus-Verbindung. Die Registeradressen entsprechen denen der wallbe Eco 2.0 (Po
 
 | Parameter | Werk | Beschreibung |
 | --- | --- | --- |
-| Modbus TCP einschalten (`modbus_enable`) | aus | Öffnet Port 502. Die Seite fragt vor dem Einschalten nach. **Modbus TCP kennt keine Anmeldung: Jedes Gerät im Netz kann dann Ladestrom, Freigabe und Verriegelung steuern und Einstellungen ändern.** Nur in einem vertrauenswürdigen Netz einschalten. |
+| Modbus TCP einschalten (`modbus_enable`) | aus | Öffnet Port 502. **Modbus TCP kennt keine Anmeldung: Jedes Gerät im Netz kann dann Ladestrom, Freigabe und Verriegelung steuern und Einstellungen ändern.** Nur in einem vertrauenswürdigen Netz einschalten. |
 
 Über Modbus lassen sich Zustände, Fehler, Ein- und Ausgänge, Zählerwerte und Einstellungen
 lesen. Schreiben lassen sich wie im Original Freigabe, Ladestrom, andere Steuerwerte und
@@ -557,9 +564,9 @@ Sie es deshalb nur in einem vertrauenswürdigen Netz.
 
 | Anzeige | Bedeutung |
 | --- | --- |
-| Firmware | Version der Firmware (z. B. „Wallfree 0.1“), darunter klein der Build (Stand des Quelltexts, für Fehlermeldungen) |
+| Firmware | Version der Firmware (z. B. „Wallfree 0.1“), darunter klein der Build (Stand des Quelltexts, für Fehlermeldungen) und der Prozessor der Steuerung (STM32F207 oder STM32F437) |
 | Laufzeit | Zeit seit dem letzten Start |
-| Letzter Reset | Grund des letzten Starts: Einschalten, Neustart auf Anforderung (Oberfläche oder Konsole), Firmware-Update, Werksreset, Reset-Taster, Spannungseinbruch, Watchdog, Überwachung bzw. Schnittstelle hing (die Überwachung hat neu gestartet; in Klammern, welche: z. B. „Ladelogik reagierte nicht“), Programmfehler (mit Programmstelle im Protokoll) |
+| Letzter Reset | Grund des letzten Starts: Einschalten, Neustart auf Anforderung (Oberfläche oder Konsole), Firmware-Update, Werksreset, Reset-Taster, Netzausfall, Spannungseinbruch, Watchdog, Überwachung bzw. Schnittstelle hing (die Überwachung hat neu gestartet; in Klammern, welche: z. B. „Ladelogik reagierte nicht“), Programmfehler (mit Programmstelle im Protokoll) |
 | MAC-Adresse | Hardware-Adresse der Netzwerkschnittstelle (vom Hersteller vergeben, wie in der Originalfirmware); unter ihr kennt der Router die Wallbox, z. B. für eine feste IP-Adresse |
 | Prüfsumme | Prüfsumme der laufenden Firmware; „beschädigt, Laden gesperrt“, wenn sie nicht stimmt (z. B. nach einem unvollständigen Update) |
 | Letztes Update | nur nach einem Firmware-Update: erfolgreich oder fehlgeschlagen |
@@ -600,8 +607,9 @@ wiederholen. Kommandos wirken sofort und ohne Rückfrage, wie Änderungen in den
    Browser-Tabs mit der Wallbox schließen. Jede andere Anfrage während des Hochladens bricht das
    Update ab; die Steuerung bleibt dann ohne Firmware im Update-Betrieb (siehe unten).
 2. Unter **Firmware-Update** die Firmware-Datei (`.bin`) auswählen. Die Seite prüft sie sofort
-   und zeigt bei einer Wallfree-Datei Version und Prüfsumme. Eine ungeeignete oder beschädigte
-   Datei wird abgelehnt.
+   und zeigt bei einer Wallfree-Datei Version, Prozessor und Prüfsumme. Eine ungeeignete oder
+   beschädigte Datei wird abgelehnt, ebenso eine Wallfree-Datei für den anderen Prozessor der
+   Steuerung (STM32F207 bzw. STM32F437).
 3. **Update starten** und die Rückfrage bestätigen. Ein laufender Ladevorgang wird geordnet
    beendet.
 4. Die Seite zeigt „Update läuft – bitte warten“ mit der verstrichenen Zeit und den Stufen
@@ -788,6 +796,7 @@ E/F Fehler bzw. nicht verfügbar).
 | `RCM-DC6` | RCM 6 mA DC | Gleichfehlerstrom erkannt | bestandener Selbsttest |
 | `RCM-AC30` | RCM 30 mA AC | Wechselfehlerstrom erkannt | bestandener Selbsttest |
 | `RCM-TRIP` | Schutzpfad ausgelöst | Die Schutzabschaltung hat das Schütz abgeschaltet, ohne dass ein Fehlerstrom erkannt wurde (z. B. eine Störung auf den Leitungen des Sensors) | bestandener Selbsttest (Abstecken) |
+| `SUPPLY` | Versorgung | Versorgungsspannung der Steuerung zu niedrig (z. B. Stromausfall); Laden beendet | Versorgung 2,5 s wieder in Ordnung |
 | `SWITCH` | Drehschalter | Drehschalter auf A..F | Korrektur und Neustart |
 | `CONFIG` | Konfiguration | Einstellungen widersprechen sich (z. B. D6 ohne Eingang mit Code 3 oder 22) | Korrektur |
 | `INTERNAL` | Intern | interne Prüfung angesprochen | Neustart |
