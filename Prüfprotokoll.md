@@ -309,3 +309,22 @@ einem Bootloader, der die Anwendung ab `0x08040000` erwartet.
 6. **Update auf `4528449` (2026-12-17)** mit der Korrektur für den SysTick des Bootloaders
    (siehe zweites Gerät), per SWD nur Sektor 4..6: startet, Einstellungen erhalten, Modbus TCP
    antwortet, keine Fehler.
+7. **Update auf `0.4-dev-d06bc09` (2026-12-18)** mit der Anmeldeseite (F46), per SWD nur Sektor 4..6:
+   startet, die Oberfläche (`/`) und `GET /login` antworten ohne Anmeldung mit 200, `/login`
+   ohne `WWW-Authenticate`, API-Ressourcen ohne Anmeldung 401 mit Challenge (Abfrage ohne
+   `Sec-Fetch-Mode` wie evcc).
+8. **evcc über Modbus TCP (2026-12-18)**, Vorlage `wallbe` (`phoenix-ev-eth`), mit Fahrzeug:
+   evcc startete die Ladung nicht mehr. Modbus zeigte 528 = 16, Stromsperre (Bit 467) an:
+   evcc schrieb ganze Ampere, weil es die 0,1-A-Auflösung beim Anlegen des Laders nicht erkannt
+   hatte (Steuerung zu der Zeit nicht erreichbar). Nach Neustart der Steuerung (528 = 160) und
+   danach von evcc: Freigabe (Coil 400) an, Zustand C, erlaubter Strom 15,9 A (Register 300),
+   528 = 160 ([Fallstricke](https://github.com/coolchip/wallfree/blob/main/docs/implementierung.md#fallstricke)).
+9. **Update auf `0.4-dev-a74e17f` (2026-12-20)** mit F47, per SWD nur Sektor 4..6: startet,
+   Einstellungen erhalten, keine Fehler, 528 = 160 nach dem Start. Modbus: 528 = 16 geschrieben
+   (Freigabe aus, nur gemerkt), zurückgelesen 160. evcc (Vorlage Wallbe Eco 2.0) bei gezogenem
+   Netzwerkkabel der Steuerung gestartet, also im Ampere-Modus, danach Kabel gesteckt und Laden
+   im Modus Schnell gestartet: Freigabe (Coil 400) an, Zustand C, keine Stromsperre, erlaubter
+   Strom 15,9 A (Register 300), 528 = 160, keine Fehler.
+   Gegentest: evcc bei erreichbarer Steuerung neu gestartet (liest 528 = 160, also 0,1-A-Modus):
+   Laden läuft weiter, Werte wie zuvor. Welchen Modus evcc gewählt hat, ist an der Steuerung im
+   Modus Schnell nicht zu unterscheiden (beide schreiben 16 A als 160 bzw. 16).
